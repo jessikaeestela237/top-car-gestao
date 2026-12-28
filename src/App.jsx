@@ -1,16 +1,46 @@
-import React from  'react';
-  import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
 export default function App() {
+  const [sessao, setSessao] = useState(null);
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
   const [produtos, setProdutos] = useState([]);
-  const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const [carregando, setCarregando] = useState(false);
 
-  async function carregarProdutos() {
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSessao(data.session);
+    });
+
+    const { data: listener } =
+      supabase.auth.onAuthStateChange((_event, session) => {
+        setSessao(session);
+      });
+
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (sessao) carregarProdutos();
+  }, [sessao]);
+
+  async function entrar(e) {
+    e.preventDefault();
     setCarregando(true);
     setErro('');
 
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password: senha
+    });
+
+    if (error) setErro(error.message);
+    setCarregando(false);
+  }
+
+  async function carregarProdutos() {
     const { data, error } = await supabase
       .from('produtos')
       .select('*')
@@ -20,14 +50,46 @@ export default function App() {
       setErro(error.message);
     } else {
       setProdutos(data || []);
+      setErro('');
     }
-
-    setCarregando(false);
   }
 
-  useEffect(() => {
-    carregarProdutos();
-  }, []);
+  async function sair() {
+    await supabase.auth.signOut();
+    setProdutos([]);
+  }
+
+  if (!sessao) {
+    return (
+      <div style={{ fontFamily: 'Arial', padding: 30, maxWidth: 400, margin: 'auto' }}>
+        <h1 style={{ color: '#ca8a04' }}>TOP CAR</h1>
+        <h2>Gestão de Auto Peças</h2>
+        <form onSubmit={entrar}>
+          <p>E-mail</p>
+          <input
+            type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            required
+            style={{ padding: 12, width: '100%', boxSizing: 'border-box' }}
+          />
+          <p>Senha</p>
+          <input
+            type="password"
+            value={senha}
+            onChange={e => setSenha(e.target.value)}
+            required
+            style={{ padding: 12, width: '100%', boxSizing: 'border-box' }}
+          />
+          <br /><br />
+          <button type="submit" disabled={carregando}>
+            {carregando ? 'Entrando...' : 'Entrar'}
+          </button>
+        </form>
+        {erro && <p style={{ color: 'red' }}>{erro}</p>}
+      </div>
+    );
+  }
 
   return (
     <div style={{ fontFamily: 'Arial', padding: 25 }}>
@@ -39,42 +101,19 @@ export default function App() {
 
       <main>
         <h2>Painel de Controle</h2>
-
+        <p>Bem-vinda ao TOP CAR Gestão!</p>
+        <button onClick={carregarProdutos}>Atualizar produtos</button>
+        <button onClick={sair} style={{ marginLeft: 10 }}>Sair</button>
+        {erro && <p style={{ color: 'red' }}>{erro}</p>}
         <h3>Cadastro e Estoque de Produtos</h3>
-
-        <button onClick={carregarProdutos}>
-          Atualizar produtos
-        </button>
-
-        {carregando && <p>Carregando produtos...</p>}
-
-        {erro && (
-          <p style={{ color: 'red' }}>
-            Erro ao carregar produtos: {erro}
-          </p>
-        )}
-
-        {!carregando && !erro && (
-          <>
-            <p>Total de produtos cadastrados: {produtos.length}</p>
-
-            {produtos.map((produto, index) => (
-              <div
-                key={produto.id || index}
-                style={{
-                  background: '#f1f5f9',
-                  padding: 15,
-                  marginBottom: 10,
-                  borderRadius: 8
-                }}
-              >
-                <strong>{produto.nome || produto.descricao || 'Produto'}</strong>
-                <p>Estoque: {produto.quantidade ?? 'Não informado'}</p>
-                <p>Preço: {produto.preco_venda ?? 'Não informado'}</p>
-              </div>
-            ))}
-          </>
-        )}
+        <p>Total de produtos: {produtos.length}</p>
+        {produtos.map((produto, index) => (
+          <div key={produto.id || index} style={{ background: '#f1f5f9', padding: 15, marginBottom: 10 }}>
+            <strong>{produto.nome || produto.descricao || 'Produto'}</strong>
+            <p>Estoque: {produto.quantidade ?? 'Não informado'}</p>
+            <p>Preço: {produto.preco_venda ?? 'Não informado'}</p>
+          </div>
+        ))}
       </main>
     </div>
   );
