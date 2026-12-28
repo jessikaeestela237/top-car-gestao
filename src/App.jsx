@@ -1,10 +1,37 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
+import { supabase } from './supabase';
 
 export default function App() {
+  const [produtos, setProdutos] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
+
+  async function carregarProdutos() {
+    setCarregando(true);
+    setErro('');
+
+    const { data, error } = await supabase
+      .from('produtos')
+      .select('*')
+      .order('id', { ascending: false });
+
+    if (error) {
+      setErro(error.message);
+    } else {
+      setProdutos(data || []);
+    }
+
+    setCarregando(false);
+  }
+
+  useEffect(() => {
+    carregarProdutos();
+  }, []);
+
   return (
-    <div className="app">
-      <header className="topo">
-        <h1>TOP CAR</h1>
+    <div style={{ fontFamily: 'Arial', padding: 25 }}>
+      <header style={{ background: '#111827', color: 'white', padding: 25 }}>
+        <h1 style={{ color: '#facc15' }}>TOP CAR</h1>
         <p>Auto Peças e Acessórios</p>
         <span>Sistema de Gestão</span>
       </header>
@@ -12,37 +39,41 @@ export default function App() {
       <main>
         <h2>Painel de Controle</h2>
 
-        <section className="painel">
-          <div className="card">
-            <h3>Produtos</h3>
-            <p>Controle de estoque</p>
-          </div>
+        <h3>Cadastro e Estoque de Produtos</h3>
 
-          <div className="card">
-            <h3>Vendas</h3>
-            <p>Frente de caixa</p>
-          </div>
+        <button onClick={carregarProdutos}>
+          Atualizar produtos
+        </button>
 
-          <div className="card">
-            <h3>Clientes</h3>
-            <p>Cadastro de clientes</p>
-          </div>
+        {carregando && <p>Carregando produtos...</p>}
 
-          <div className="card">
-            <h3>Fornecedores</h3>
-            <p>Cadastro e compras</p>
-          </div>
+        {erro && (
+          <p style={{ color: 'red' }}>
+            Erro ao carregar produtos: {erro}
+          </p>
+        )}
 
-          <div className="card">
-            <h3>Financeiro</h3>
-            <p>Contas e pagamentos</p>
-          </div>
+        {!carregando && !erro && (
+          <>
+            <p>Total de produtos cadastrados: {produtos.length}</p>
 
-          <div className="card">
-            <h3>Relatórios</h3>
-            <p>Vendas e lucros</p>
-          </div>
-        </section>
+            {produtos.map((produto, index) => (
+              <div
+                key={produto.id || index}
+                style={{
+                  background: '#f1f5f9',
+                  padding: 15,
+                  marginBottom: 10,
+                  borderRadius: 8
+                }}
+              >
+                <strong>{produto.nome || produto.descricao || 'Produto'}</strong>
+                <p>Estoque: {produto.quantidade ?? 'Não informado'}</p>
+                <p>Preço: {produto.preco_venda ?? 'Não informado'}</p>
+              </div>
+            ))}
+          </>
+        )}
       </main>
     </div>
   );
