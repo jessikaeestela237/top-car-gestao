@@ -7,7 +7,20 @@ export default function App() {
   const [senha, setSenha] = useState('');
   const [produtos, setProdutos] = useState([]);
   const [erro, setErro] = useState('');
+  const [mensagem, setMensagem] = useState('');
   const [carregando, setCarregando] = useState(false);
+
+  const [form, setForm] = useState({
+    nome: '',
+    codigo: '',
+    marca: '',
+    categoria: '',
+    aplicacao: '',
+    quantidade: 0,
+    preco_custo: '',
+    preco_venda: '',
+    estoque_minimo: 0
+  });
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -41,17 +54,62 @@ export default function App() {
   }
 
   async function carregarProdutos() {
+    setCarregando(true);
+    setErro('');
+
     const { data, error } = await supabase
       .from('produtos')
       .select('*')
       .order('id', { ascending: false });
 
+    if (error) setErro(error.message);
+    else setProdutos(data || []);
+
+    setCarregando(false);
+  }
+
+  function atualizarCampo(e) {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  }
+
+  async function cadastrarProduto(e) {
+    e.preventDefault();
+    setErro('');
+    setMensagem('');
+    setCarregando(true);
+
+    const produto = {
+      ...form,
+      quantidade: Number(form.quantidade),
+      preco_custo: Number(form.preco_custo),
+      preco_venda: Number(form.preco_venda),
+      estoque_minimo: Number(form.estoque_minimo),
+      owner_id: sessao.user.id
+    };
+
+    const { error } = await supabase
+      .from('produtos')
+      .insert([produto]);
+
     if (error) {
       setErro(error.message);
     } else {
-      setProdutos(data || []);
-      setErro('');
+      setMensagem('Produto cadastrado com sucesso!');
+      setForm({
+        nome: '',
+        codigo: '',
+        marca: '',
+        categoria: '',
+        aplicacao: '',
+        quantidade: 0,
+        preco_custo: '',
+        preco_venda: '',
+        estoque_minimo: 0
+      });
+      await carregarProdutos();
     }
+
+    setCarregando(false);
   }
 
   async function sair() {
@@ -66,55 +124,74 @@ export default function App() {
         <h2>Gestão de Auto Peças</h2>
         <form onSubmit={entrar}>
           <p>E-mail</p>
-          <input
-            type="email"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-            required
-            style={{ padding: 12, width: '100%', boxSizing: 'border-box' }}
-          />
+          <input type="email" value={email} onChange={e => setEmail(e.target.value)} required />
           <p>Senha</p>
-          <input
-            type="password"
-            value={senha}
-            onChange={e => setSenha(e.target.value)}
-            required
-            style={{ padding: 12, width: '100%', boxSizing: 'border-box' }}
-          />
-          <br /><br />
-          <button type="submit" disabled={carregando}>
-            {carregando ? 'Entrando...' : 'Entrar'}
-          </button>
+          <input type="password" value={senha} onChange={e => setSenha(e.target.value)} required />
+          <p><button disabled={carregando}>Entrar</button></p>
         </form>
         {erro && <p style={{ color: 'red' }}>{erro}</p>}
       </div>
     );
   }
 
+  const campo = {
+    display: 'block',
+    width: '100%',
+    padding: 10,
+    marginBottom: 12,
+    boxSizing: 'border-box'
+  };
+
   return (
-    <div style={{ fontFamily: 'Arial', padding: 25 }}>
-      <header style={{ background: '#111827', color: 'white', padding: 25 }}>
+    <div style={{ fontFamily: 'Arial', padding: 20, maxWidth: 900, margin: 'auto' }}>
+      <header style={{ background: '#111827', color: 'white', padding: 20 }}>
         <h1 style={{ color: '#facc15' }}>TOP CAR</h1>
         <p>Auto Peças e Acessórios</p>
-        <span>Sistema de Gestão</span>
+        <button onClick={sair}>Sair</button>
       </header>
 
-      <main>
-        <h2>Painel de Controle</h2>
-        <p>Bem-vinda ao TOP CAR Gestão!</p>
-        <button onClick={carregarProdutos}>Atualizar produtos</button>
-        <button onClick={sair} style={{ marginLeft: 10 }}>Sair</button>
-        {erro && <p style={{ color: 'red' }}>{erro}</p>}
-        <h3>Cadastro e Estoque de Produtos</h3>
-        <p>Total de produtos: {produtos.length}</p>
-        {produtos.map((produto, index) => (
-          <div key={produto.id || index} style={{ background: '#f1f5f9', padding: 15, marginBottom: 10 }}>
-            <strong>{produto.nome || produto.descricao || 'Produto'}</strong>
-            <p>Estoque: {produto.quantidade ?? 'Não informado'}</p>
-            <p>Preço: {produto.preco_venda ?? 'Não informado'}</p>
-          </div>
-        ))}
-      </main>
+      <h2>Painel de Controle</h2>
+
+      <h3>Cadastro de Produtos</h3>
+
+      <form onSubmit={cadastrarProduto}>
+        <input style={campo} name="nome" placeholder="Nome do produto" value={form.nome} onChange={atualizarCampo} required />
+        <input style={campo} name="codigo" placeholder="Código do produto" value={form.codigo} onChange={atualizarCampo} />
+        <input style={campo} name="marca" placeholder="Marca" value={form.marca} onChange={atualizarCampo} />
+        <input style={campo} name="categoria" placeholder="Categoria" value={form.categoria} onChange={atualizarCampo} />
+        <input style={campo} name="aplicacao" placeholder="Aplicação do veículo" value={form.aplicacao} onChange={atualizarCampo} />
+        <label>Quantidade em estoque</label>
+        <input style={campo} type="number" name="quantidade" value={form.quantidade} onChange={atualizarCampo} min="0" />
+        <label>Preço de custo (R$)</label>
+        <input style={campo} type="number" step="0.01" name="preco_custo" value={form.preco_custo} onChange={atualizarCampo} required />
+        <label>Preço de venda (R$)</label>
+        <input style={campo} type="number" step="0.01" name="preco_venda" value={form.preco_venda} onChange={atualizarCampo} required />
+        <label>Estoque mínimo</label>
+        <input style={campo} type="number" name="estoque_minimo" value={form.estoque_minimo} onChange={atualizarCampo} min="0" />
+
+        <button type="submit" disabled={carregando}>
+          {carregando ? 'Salvando...' : 'Cadastrar produto'}
+        </button>
+      </form>
+
+      {erro && <p style={{ color: 'red' }}>Erro: {erro}</p>}
+      {mensagem && <p style={{ color: 'green' }}>{mensagem}</p>}
+
+      <hr />
+      <h3>Estoque de Produtos ({produtos.length})</h3>
+      <button onClick={carregarProdutos}>Atualizar estoque</button>
+
+      {produtos.map((p, i) => (
+        <div key={p.id || i} style={{ background: '#f1f5f9', padding: 15, marginTop: 10, borderRadius: 8 }}>
+          <strong>{p.nome}</strong>
+          <p>Código: {p.codigo || '-'}</p>
+          <p>Marca: {p.marca || '-'}</p>
+          <p>Aplicação: {p.aplicacao || '-'}</p>
+          <p>Quantidade: {p.quantidade}</p>
+          <p>Custo: R$ {p.preco_custo}</p>
+          <p>Venda: R$ {p.preco_venda}</p>
+        </div>
+      ))}
     </div>
   );
 }
