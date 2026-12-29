@@ -9,7 +9,13 @@ export default function App() {
   const [erro, setErro] = useState('');
   const [mensagem, setMensagem] = useState('');
   const [carregando, setCarregando] = useState(false);
-
+const [caixa, setCaixa] = useState(null);
+const [valorAbertura, setValorAbertura] = useState('');
+const [valorMovimento, setValorMovimento] = useState('');
+const [tipoMovimento, setTipoMovimento] = useState('entrada');
+const [descricaoMovimento, setDescricaoMovimento] = useState('');
+const [movimentos, setMovimentos] = useState([]);
+const [formaPagamento, setFormaPagamento] = useState('dinheiro');
   const [form, setForm] = useState({
     nome: '',
     codigo: '',
