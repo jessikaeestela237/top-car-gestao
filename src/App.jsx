@@ -48,6 +48,45 @@ const [formaPagamento, setFormaPagamento] = useState('dinheiro');
     carregarCaixa();
   }
 }, [sessao]); 
+   async function registrarMovimento(e) {
+  e.preventDefault();
+
+  if (!caixa) {
+    setErro('Abra o caixa primeiro.');
+    return;
+  }
+
+  if (!valorMovimento || Number(valorMovimento) <= 0) {
+    setErro('Informe um valor válido.');
+    return;
+  }
+
+  setCarregando(true);
+  setErro('');
+  setMensagem('');
+
+  const { error } = await supabase
+    .from('caixa_movimentos')
+    .insert([{
+      caixa_id: caixa.id,
+      owner_id: sessao.user.id,
+      tipo: tipoMovimento,
+      valor: Number(valorMovimento),
+      forma_pagamento: formaPagamento,
+      descricao: descricaoMovimento
+    }]);
+
+  if (error) {
+    setErro(error.message);
+  } else {
+    setMensagem('Movimentação registrada com sucesso!');
+    setValorMovimento('');
+    setDescricaoMovimento('');
+    await carregarCaixa();
+  }
+
+  setCarregando(false);
+} 
   async function entrar(e) {
 async function carregarCaixa() {
   const { data, error } = await supabase
