@@ -308,7 +308,90 @@ async function abrirCaixa(e) {
       </header>
 
       <h2>Painel de Controle</h2>
+<h2>Controle de Caixa</h2>
 
+{!caixa ? (
+  <form onSubmit={abrirCaixa}>
+    <h3>Abertura de Caixa</h3>
+    <input
+      style={campo}
+      type="number"
+      step="0.01"
+      min="0"
+      placeholder="Valor inicial do caixa"
+      value={valorAbertura}
+      onChange={e => setValorAbertura(e.target.value)}
+      required
+    />
+    <button type="submit" disabled={carregando}>
+      Abrir Caixa
+    </button>
+  </form>
+) : (
+  <div style={{ background: '#fef3c7', padding: 15, marginTop: 15, borderRadius: 8 }}>
+    <h3>Caixa Aberto</h3>
+    <p>Valor inicial: R$ {Number(caixa.valor_abertura).toFixed(2)}</p>
+
+    <form onSubmit={registrarMovimento}>
+      <h4>Nova movimentação</h4>
+
+      <select
+        style={campo}
+        value={tipoMovimento}
+        onChange={e => setTipoMovimento(e.target.value)}
+      >
+        <option value="entrada">Entrada</option>
+        <option value="saida">Saída / Sangria</option>
+      </select>
+
+      <input
+        style={campo}
+        type="number"
+        step="0.01"
+        min="0.01"
+        placeholder="Valor"
+        value={valorMovimento}
+        onChange={e => setValorMovimento(e.target.value)}
+        required
+      />
+
+      <select
+        style={campo}
+        value={formaPagamento}
+        onChange={e => setFormaPagamento(e.target.value)}
+      >
+        <option value="dinheiro">Dinheiro</option>
+        <option value="pix">Pix</option>
+        <option value="cartao">Cartão</option>
+      </select>
+
+      <input
+        style={campo}
+        placeholder="Descrição"
+        value={descricaoMovimento}
+        onChange={e => setDescricaoMovimento(e.target.value)}
+      />
+
+      <button type="submit" disabled={carregando}>
+        Registrar movimentação
+      </button>
+    </form>
+
+    <h4>Movimentações</h4>
+
+    {movimentos.map(m => (
+      <p key={m.id}>
+        {m.tipo === 'entrada' ? 'Entrada' : 'Saída'}:
+        {' '}R$ {Number(m.valor).toFixed(2)}
+        {' '} - {m.descricao || 'Sem descrição'}
+      </p>
+    ))}
+
+    <button onClick={fecharCaixa} disabled={carregando}>
+      Fechar Caixa
+    </button>
+  </div>
+)}
       <h3>Cadastro de Produtos</h3>
 
       <form onSubmit={cadastrarProduto}>
