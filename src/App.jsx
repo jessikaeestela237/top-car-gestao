@@ -42,9 +42,12 @@ const [formaPagamento, setFormaPagamento] = useState('dinheiro');
   }, []);
 
   useEffect(() => {
-    if (sessao) carregarProdutos();
-  }, [sessao]);
-
+   useEffect(() => {
+  if (sessao) {
+    carregarProdutos();
+    carregarCaixa();
+  }
+}, [sessao]); 
   async function entrar(e) {
 async function carregarCaixa() {
   const { data, error } = await supabase
