@@ -46,6 +46,70 @@ const [formaPagamento, setFormaPagamento] = useState('dinheiro');
   }, [sessao]);
 
   async function entrar(e) {
+async function carregarCaixa() {
+  const { data, error } = await supabase
+    .from('caixas')
+    .select('*')
+    .eq('owner_id', sessao.user.id)
+    .eq('status', 'aberto')
+    .maybeSingle();
+
+  if (error) {
+    setErro(error.message);
+    return;
+  }
+
+  setCaixa(data);
+
+  if (data) {
+    const { data: lista, error: erroMovimentos } = await supabase
+      .from('caixa_movimentos')
+      .select('*')
+      .eq('caixa_id', data.id)
+      .order('criado_em', { ascending: false });
+
+    if (erroMovimentos) {
+      setErro(erroMovimentos.message);
+    } else {
+      setMovimentos(lista || []);
+    }
+  } else {
+    setMovimentos([]);
+  }
+}
+
+async function abrirCaixa(e) {
+  e.preventDefault();
+
+  if (Number(valorAbertura) < 0 || valorAbertura === '') {
+    setErro('Informe um valor válido para abertura.');
+    return;
+  }
+
+  setCarregando(true);
+  setErro('');
+
+  const { data, error } = await supabase
+    .from('caixas')
+    .insert([{
+      owner_id: sessao.user.id,
+      valor_abertura: Number(valorAbertura),
+      status: 'aberto'
+    }])
+    .select()
+    .single();
+
+  if (error) {
+    setErro(error.message);
+  } else {
+    setCaixa(data);
+    setValorAbertura('');
+    setMensagem('Caixa aberto com sucesso!');
+    setMovimentos([]);
+  }
+
+  setCarregando(false);
+}
     e.preventDefault();
     setCarregando(true);
     setErro('');
