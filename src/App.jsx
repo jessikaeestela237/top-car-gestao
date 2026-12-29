@@ -87,6 +87,51 @@ const [formaPagamento, setFormaPagamento] = useState('dinheiro');
 
   setCarregando(false);
 } 
+   async function fecharCaixa() {
+  if (!caixa) {
+    setErro('Não existe caixa aberto.');
+    return;
+  }
+
+  const entradas = movimentos
+    .filter(m => m.tipo === 'entrada')
+    .reduce((total, m) => total + Number(m.valor), 0);
+
+  const saidas = movimentos
+    .filter(m => m.tipo === 'saida')
+    .reduce((total, m) => total + Number(m.valor), 0);
+
+  const saldo = Number(caixa.valor_abertura) + entradas - saidas;
+
+  const confirmar = window.confirm(
+    `Confirma o fechamento do caixa com saldo de R$ ${saldo.toFixed(2)}?`
+  );
+
+  if (!confirmar) return;
+
+  setCarregando(true);
+  setErro('');
+
+  const { error } = await supabase
+    .from('caixas')
+    .update({
+      valor_fechamento: saldo,
+      status: 'fechado',
+      fechado_em: new Date().toISOString()
+    })
+    .eq('id', caixa.id);
+
+  if (error) {
+    setErro(error.message);
+  } else {
+    setMensagem('Caixa fechado com sucesso!');
+    setCaixa(null);
+    setMovimentos([]);
+    await carregarCaixa();
+  }
+
+  setCarregando(false);
+} 
   async function entrar(e) {
 async function carregarCaixa() {
   const { data, error } = await supabase
